@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+/* ---------- Brand theme (AH Collection) ---------- */
+@theme inline {
+  --color-maroon: #6f2638;
+  --color-maroon-dark: #561c2b;
+  --color-maroon-light: #8a3a4e;
+
+  --color-cream: #f6f0e7;
+  --color-cream-dark: #ece2d2;
+
+  --color-gold: #c9a24d;
+  --color-gold-light: #e2c27d;
+  --color-gold-dark: #a8832f;
+
+  --color-ink: #2a1a1d;
+
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+}
+
+:root {
+  --background: #f6f0e7;
+  --foreground: #2a1a1d;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-playfair), ui-serif, Georgia, serif;
+  }
+
+  ::selection {
+    background: #c9a24d;
+    color: #ffffff;
+  }
+}
+
+@layer components {
+  /* Page width wrapper used on every section (responsive side padding) */
+  .container-page {
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+    max-width: 80rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .container-page {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .container-page {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
+}

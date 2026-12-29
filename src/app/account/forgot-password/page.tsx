@@ -56,16 +56,6 @@ export default function ForgotPasswordPage() {
     <div className="bg-cream min-h-screen flex items-center justify-center p-4 py-12">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-cream-dark p-8">
         
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-maroon/10 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Mail className="h-8 w-8 text-maroon" />
-          </div>
-          <h1 className="text-3xl font-serif text-maroon mb-2">Forgot Password?</h1>
-          <p className="text-sm text-ink/60">
-            Enter your email address and we'll send you a link to reset your password.
-          </p>
-        </div>
-
         {isSubmitted ? (
           <div className="text-center">
             <CheckCircle2 className="h-16 w-16 text-green-500 mx-auto mb-4" />
@@ -78,36 +68,48 @@ export default function ForgotPasswordPage() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="block text-sm font-medium text-ink mb-1">Email Address</label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-3 h-4 w-4 text-ink/40" />
-                <input
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-cream-dark rounded-md pl-10 pr-4 py-2.5 text-sm focus:ring-2 focus:ring-maroon outline-none"
-                  placeholder="you@example.com"
-                />
+          <>
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 bg-maroon/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Mail className="h-8 w-8 text-maroon" />
               </div>
+              <h1 className="text-3xl font-serif text-maroon mb-2">Forgot Password?</h1>
+              <p className="text-sm text-ink/60">
+                Enter your email address and we'll send you a link to reset your password.
+              </p>
             </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-maroon text-white py-3 rounded-md font-bold uppercase tracking-wider hover:bg-maroon-dark transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
-            >
-              {isLoading ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending...</> : "Send Reset Link"}
-            </button>
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div>
+                <label className="block text-sm font-medium text-ink mb-1">Email Address</label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-3 h-4 w-4 text-ink/40" />
+                  <input
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full border border-cream-dark rounded-md pl-10 pr-4 py-2.5 text-sm focus:ring-2 focus:ring-maroon outline-none"
+                    placeholder="you@example.com"
+                  />
+                </div>
+              </div>
 
-            <div className="text-center pt-4 border-t border-cream-dark">
-              <Link href="/account/login" className="inline-flex items-center gap-2 text-sm text-maroon hover:underline font-medium">
-                <ArrowLeft className="h-4 w-4" /> Back to Login
-              </Link>
-            </div>
-          </form>
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full bg-maroon text-white py-3 rounded-md font-bold uppercase tracking-wider hover:bg-maroon-dark transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+              >
+                {isLoading ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending...</> : "Send Reset Link"}
+              </button>
+
+              <div className="text-center pt-4 border-t border-cream-dark">
+                <Link href="/account/login" className="inline-flex items-center gap-2 text-sm text-maroon hover:underline font-medium">
+                  <ArrowLeft className="h-4 w-4" /> Back to Login
+                </Link>
+              </div>
+            </form>
+          </>
         )}
       </div>
 

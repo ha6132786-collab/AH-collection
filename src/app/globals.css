@@ -1,27 +1,41 @@
 @import "tailwindcss";
 
-/* ---------- Brand theme (AH Collection) ---------- */
+/* ---------- AH Collection: black & white theme ---------- */
 @theme inline {
-  --color-maroon: #6f2638;
-  --color-maroon-dark: #561c2b;
-  --color-maroon-light: #8a3a4e;
+  /* Legacy names, now monochrome. Will be removed in the final phase */
+  --color-maroon: #111111;
+  --color-maroon-dark: #000000;
+  --color-maroon-light: #3a3a3a;
 
-  --color-cream: #f6f0e7;
-  --color-cream-dark: #ece2d2;
+  --color-cream: #f5f5f5;
+  --color-cream-dark: #e5e5e5;
 
-  --color-gold: #c9a24d;
-  --color-gold-light: #e2c27d;
-  --color-gold-dark: #a8832f;
+  --color-gold: #8a8a8a;
+  --color-gold-light: #cfcfcf;
+  --color-gold-dark: #555555;
 
-  --color-ink: #2a1a1d;
+  --color-ink: #111111;
 
-  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+
+  --animate-drawer: drawer-in 0.3s ease-out;
+  --animate-fade: fade-in 0.2s ease-out;
+
+  @keyframes drawer-in {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 }
 
 :root {
-  --background: #f6f0e7;
-  --foreground: #2a1a1d;
+  --background: #ffffff;
+  --foreground: #111111;
 }
 
 @layer base {
@@ -32,29 +46,44 @@
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    font-family: var(--font-playfair), ui-serif, Georgia, serif;
+    font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.01em;
   }
 
   ::selection {
-    background: #c9a24d;
+    background: #000000;
     color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @layer components {
-  /* Page width wrapper used on every section (responsive side padding) */
   .container-page {
     margin-left: auto;
     margin-right: auto;
     width: 100%;
-    max-width: 80rem;
+    max-width: 90rem;
     padding-left: 1rem;
     padding-right: 1rem;
   }

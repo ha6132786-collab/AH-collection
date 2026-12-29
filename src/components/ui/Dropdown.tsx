@@ -34,23 +34,24 @@ export default function Dropdown({ options, value, onChange, placeholder = "Sele
 
   return (
     <div className="relative w-full" ref={dropdownRef}>
-      {/* Dropdown Trigger */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between border border-cream-dark rounded-md px-3 py-2.5 text-sm text-ink bg-white focus:ring-2 focus:ring-maroon outline-none cursor-pointer min-h-[42px]"
+        aria-expanded={isOpen}
+        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm text-black transition-colors hover:border-black"
       >
-        <span className={selectedOption ? "text-ink" : "text-ink/40"}>
+        <span className={selectedOption ? "text-black" : "text-neutral-500"}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
-        <ChevronDown className={`h-4 w-4 text-ink/40 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+        />
       </button>
 
-      {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-cream-dark rounded-md shadow-lg max-h-60 overflow-y-auto">
+        <div className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-neutral-200 bg-white p-1 shadow-xl">
           {options.length === 0 ? (
-            <div className="px-4 py-3 text-sm text-ink/50">No options available</div>
+            <div className="px-3 py-3 text-sm text-neutral-500">No options available</div>
           ) : (
             options.map((option) => (
               <button
@@ -60,10 +61,8 @@ export default function Dropdown({ options, value, onChange, placeholder = "Sele
                   onChange(option.value);
                   setIsOpen(false);
                 }}
-                className={`w-full text-left px-4 py-2.5 text-sm transition-colors cursor-pointer ${
-                  value === option.value
-                    ? "bg-maroon text-white"
-                    : "text-ink hover:bg-cream"
+                className={`w-full cursor-pointer rounded-md px-3 py-2.5 text-left text-sm transition-colors ${
+                  value === option.value ? "bg-black text-white" : "text-black hover:bg-neutral-100"
                 }`}
               >
                 {option.label}

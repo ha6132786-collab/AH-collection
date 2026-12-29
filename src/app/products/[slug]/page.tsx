@@ -153,7 +153,7 @@ export default function ProductPage() {
           <div className="md:col-span-7 flex flex-col-reverse md:flex-row gap-4">
             {product.images && product.images.length > 1 && (
               <div className="flex md:flex-col gap-3 shrink-0 overflow-x-auto md:overflow-visible pb-2 md:pb-0">
-                {product.images.map((img, idx) => (
+                {product.images.map((img: string, idx: number) => (
                   <div 
                     key={idx} 
                     onClick={() => setMainImage(img)}

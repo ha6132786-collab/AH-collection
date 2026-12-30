@@ -7,9 +7,21 @@ import ProductCard from "@/components/product/ProductCard";
 import { Product } from "@/types/product";
 import { ArrowRight, Truck, ShieldCheck, Headphones, Star, ChevronRight, Gem, CreditCard, RefreshCcw, CheckCircle2 } from "lucide-react";
 
+interface Review {
+  _id: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  productName?: string;
+  productSlug?: string;
+}
+
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [isReviewsLoading, setIsReviewsLoading] = useState(true);
 
   // Backend se products fetch karein
   useEffect(() => {
@@ -19,12 +31,10 @@ export default function Home() {
         const data = await res.json();
         
         if (data.success) {
-          // Backend _id ko frontend id mein map karein
           const formattedProducts = data.data.map((p: any) => ({
             ...p,
             id: p._id,
           }));
-          // Sirf pehle 4 products dikhayein
           setProducts(formattedProducts.slice(0, 4));
         }
       } catch (error) {
@@ -35,6 +45,25 @@ export default function Home() {
     };
 
     fetchProducts();
+  }, []);
+
+  // Backend se latest 5 reviews fetch karein
+  useEffect(() => {
+    const fetchReviews = async () => {
+      try {
+        const res = await fetch("/api/reviews?limit=5");
+        const data = await res.json();
+        if (data.success) {
+          setReviews(data.data || []);
+        }
+      } catch (error) {
+        console.error("Failed to fetch reviews", error);
+      } finally {
+        setIsReviewsLoading(false);
+      }
+    };
+
+    fetchReviews();
   }, []);
 
   return (
@@ -219,7 +248,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 6. TESTIMONIALS */}
+      {/* 6. TESTIMONIALS (Real Reviews) */}
       <section className="py-16 bg-white border-y border-cream-dark">
         <div className="mx-auto w-[95%] max-w-[1600px]">
           <div className="text-center mb-12">
@@ -227,23 +256,64 @@ export default function Home() {
             <p className="text-ink/60 max-w-2xl mx-auto">We take pride in providing the best shopping experience.</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-cream p-8 rounded-xl border border-cream-dark shadow-sm">
-                <div className="flex text-gold mb-4">
-                  <Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" />
-                </div>
-                <p className="text-ink/70 italic text-sm mb-6">"The quality of the fabric is absolutely amazing. I ordered a 3-piece suit and the embroidery is just beautiful. Delivery was also very fast."</p>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center font-bold text-maroon shadow-sm">A</div>
-                  <div>
-                    <h4 className="font-bold text-ink text-sm">Ayesha K.</h4>
-                    <p className="text-xs text-ink/50">Verified Buyer</p>
+          {isReviewsLoading ? (
+            <div className="text-center py-10">
+              <p className="text-ink/60">Loading reviews...</p>
+            </div>
+          ) : reviews.length === 0 ? (
+            <div className="text-center py-10">
+              <p className="text-ink/60">Be the first to review a product!</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {reviews.map((review) => (
+                <div key={review._id} className="bg-cream p-8 rounded-xl border border-cream-dark shadow-sm flex flex-col">
+                  <div className="flex text-gold mb-4">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`h-5 w-5 ${
+                          star <= review.rating ? "fill-current" : "text-gold/30"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-ink/70 italic text-sm mb-6 flex-1">"{review.comment}"</p>
+                  
+                  {review.productName && (
+                    <div className="mb-4">
+                      {review.productSlug ? (
+                        <Link
+                          href={`/products/${review.productSlug}`}
+                          className="text-xs text-maroon font-medium hover:underline"
+                        >
+                          {review.productName}
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-maroon font-medium">{review.productName}</span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center font-bold text-maroon shadow-sm">
+                      {review.customerName?.charAt(0).toUpperCase() || "?"}
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-ink text-sm">{review.customerName}</h4>
+                      <p className="text-xs text-ink/50">
+                        {new Date(review.createdAt).toLocaleDateString("en-PK", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

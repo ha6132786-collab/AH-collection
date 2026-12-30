@@ -1,11 +1,46 @@
+"use client";
+
 import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Award, HeartHandshake, ShieldCheck, Gem, Sparkles, TrendingUp, Star } from "lucide-react";
 
+interface Review {
+  _id: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  productName?: string;
+  productSlug?: string;
+}
+
 export default function AboutPage() {
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [isReviewsLoading, setIsReviewsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchReviews = async () => {
+      try {
+        const res = await fetch("/api/reviews?limit=5");
+        const data = await res.json();
+        if (data.success) {
+          setReviews(data.data || []);
+        }
+      } catch (error) {
+        console.error("Failed to fetch reviews", error);
+      } finally {
+        setIsReviewsLoading(false);
+      }
+    };
+
+    fetchReviews();
+  }, []);
+
   return (
     <div className="bg-cream min-h-screen">
       
-      {/* HERO SECTION (Updated) */}
+      {/* HERO SECTION */}
       <div className="relative py-24 md:py-28 px-4 text-center overflow-hidden">
         <div 
           className="absolute inset-0 bg-cover bg-center"
@@ -86,30 +121,72 @@ export default function AboutPage() {
         </div>
       </div>
 
-      {/* 5. TESTIMONIALS SECTION */}
+      {/* 5. TESTIMONIALS SECTION (Real Reviews) */}
       <div className="bg-white py-16 border-y border-cream-dark">
         <div className="mx-auto w-[95%] max-w-[1200px]">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-serif text-maroon mb-4">What Our Customers Say</h2>
             <p className="text-ink/70 text-sm md:text-base max-w-2xl mx-auto">Don't just take our word for it. Here is what our lovely customers have to say about their experience with AH Collection.</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="bg-cream/50 p-8 rounded-xl border border-cream-dark relative">
-              <div className="flex text-gold mb-4"><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /></div>
-              <p className="text-ink/80 italic text-sm leading-relaxed mb-6">"The quality of the lawn suit I ordered was beyond my expectations. The fabric is so soft and the colors are exactly as shown in the pictures. Highly recommended!"</p>
-              <div><h4 className="font-bold text-maroon">Ayesha Khan</h4><p className="text-xs text-ink/50">Lahore</p></div>
+
+          {isReviewsLoading ? (
+            <div className="text-center py-10">
+              <p className="text-ink/60">Loading reviews...</p>
             </div>
-            <div className="bg-cream/50 p-8 rounded-xl border border-cream-dark relative">
-              <div className="flex text-gold mb-4"><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /></div>
-              <p className="text-ink/80 italic text-sm leading-relaxed mb-6">"I was a bit hesitant to order online, but the Cash on Delivery option gave me peace of mind. The delivery was fast and the dress was beautifully packed."</p>
-              <div><h4 className="font-bold text-maroon">Fatima Ali</h4><p className="text-xs text-ink/50">Karachi</p></div>
+          ) : reviews.length === 0 ? (
+            <div className="text-center py-10">
+              <p className="text-ink/60">Be the first to review a product!</p>
             </div>
-            <div className="bg-cream/50 p-8 rounded-xl border border-cream-dark relative">
-              <div className="flex text-gold mb-4"><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /><Star className="h-5 w-5 fill-current" /></div>
-              <p className="text-ink/80 italic text-sm leading-relaxed mb-6">"AH Collection has become my go-to store for every occasion. Their embroidered chiffon suits are absolutely stunning. Customer service is top-notch!"</p>
-              <div><h4 className="font-bold text-maroon">Zainab R.</h4><p className="text-xs text-ink/50">Islamabad</p></div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {reviews.map((review) => (
+                <div key={review._id} className="bg-cream/50 p-8 rounded-xl border border-cream-dark relative flex flex-col">
+                  <div className="flex text-gold mb-4">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`h-5 w-5 ${
+                          star <= review.rating ? "fill-current" : "text-gold/30"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-ink/80 italic text-sm leading-relaxed mb-6 flex-1">"{review.comment}"</p>
+                  
+                  {review.productName && (
+                    <div className="mb-4">
+                      {review.productSlug ? (
+                        <Link
+                          href={`/products/${review.productSlug}`}
+                          className="text-xs text-maroon font-medium hover:underline"
+                        >
+                          {review.productName}
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-maroon font-medium">{review.productName}</span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center font-bold text-maroon shadow-sm">
+                      {review.customerName?.charAt(0).toUpperCase() || "?"}
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-maroon text-sm">{review.customerName}</h4>
+                      <p className="text-xs text-ink/50">
+                        {new Date(review.createdAt).toLocaleDateString("en-PK", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

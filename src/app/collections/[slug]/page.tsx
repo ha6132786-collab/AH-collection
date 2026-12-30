@@ -3,29 +3,23 @@
 import { useEffect, useState, Suspense } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import ProductCard from "@/components/product/ProductCard";
+import ProductGrid from "@/components/product/ProductGrid";
 import { Product } from "@/types/product";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 function CollectionContent() {
   const params = useParams();
   const slug = params.slug as string;
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
-  // URL slug ko readable category name mein convert karein (capitalize)
   const categoryName = slug.replace(/-/g, " ");
 
   useEffect(() => {
     const fetchProducts = async () => {
       setIsLoading(true);
       try {
-        // Backend ko category slug bhejein
-        const res = await fetch(`/api/products?category=${encodeURIComponent(slug)}`, {
-          cache: "no-store",
-        });
+        const res = await fetch(`/api/products?category=${encodeURIComponent(slug)}`, { cache: "no-store" });
         const data = await res.json();
-        
         if (data.success) {
           setProducts(data.data);
         }
@@ -35,67 +29,33 @@ function CollectionContent() {
         setIsLoading(false);
       }
     };
-
     if (slug) fetchProducts();
   }, [slug]);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 text-maroon animate-spin" />
-          <p className="text-maroon font-medium">Loading Products...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="bg-cream min-h-screen py-12">
-      <div className="mx-auto w-[95%] max-w-[1800px]">
-        
-        {/* Back Button */}
-        <Link 
-          href="/shop" 
-          className="inline-flex items-center gap-2 text-sm font-medium text-maroon hover:underline mb-6"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to Shop
-        </Link>
+    <div className="container-page min-h-screen py-8 md:py-12">
+      <Link href="/shop" className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-neutral-500 hover:text-black">
+        <ArrowLeft className="h-4 w-4" /> Back to shop
+      </Link>
+      <h1 className="mb-8 font-serif text-3xl font-bold capitalize text-black md:text-4xl">{categoryName}</h1>
 
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-serif text-maroon mb-4 capitalize">
-            {categoryName}
-          </h1>
-          <p className="text-ink/70 max-w-2xl mx-auto">
-            Browse our premium collection of {categoryName}.
-          </p>
+      {!isLoading && products.length === 0 ? (
+        <div className="py-16 text-center">
+          <p className="mb-4 text-neutral-500">No products found in this category.</p>
+          <Link href="/shop" className="inline-flex h-12 items-center rounded-full bg-black px-8 font-semibold text-white hover:bg-neutral-800">
+            Browse all products
+          </Link>
         </div>
-
-        {/* Products Grid */}
-        {products.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-2xl border border-cream-dark">
-            <p className="text-ink/60 text-lg">No products found in this category.</p>
-            <Link href="/shop" className="mt-4 inline-block bg-maroon text-white px-6 py-2 rounded-md text-sm font-semibold hover:bg-maroon-dark transition-colors">
-              Browse All Products
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product._id || product.id} product={product} />
-            ))}
-          </div>
-        )}
-
-      </div>
+      ) : (
+        <ProductGrid products={products} loading={isLoading} />
+      )}
     </div>
   );
 }
 
 export default function CollectionPage() {
   return (
-    <Suspense fallback={<div className="text-center py-20"><Loader2 className="h-8 w-8 text-maroon animate-spin mx-auto" /></div>}>
+    <Suspense fallback={<div className="container-page py-12"><ProductGrid products={[]} loading /></div>}>
       <CollectionContent />
     </Suspense>
   );

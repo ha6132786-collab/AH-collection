@@ -3,7 +3,7 @@ import { connectToDatabase } from "@/lib/db";
 import Order from "@/models/Order";
 import { successResponse, errorResponse } from "@/lib/apiResponse";
 import { protectAdmin } from "@/lib/auth";
-import { sendOrderConfirmationEmail } from "@/lib/mailer";
+import { sendOrderConfirmationEmail, sendAdminOrderNotification } from "@/lib/mailer";
 
 // GET: Saare orders fetch karna (Sirf Admin)
 export async function GET(req: NextRequest) {
@@ -40,13 +40,25 @@ export async function POST(req: Request) {
       paymentMethod,
     });
 
-    // ✅ Order place hone ke baad email bhejein
+    // ✅ Customer ko order confirmation email
     await sendOrderConfirmationEmail(customerEmail, customerName, {
       orderId: newOrder._id.toString(),
       items: items,
       totalAmount: totalAmount,
       shippingAddress: shippingAddress,
-      paymentMethod: paymentMethod || "Cash on Delivery", // <-- Ye add kiya hai
+      paymentMethod: paymentMethod || "Cash on Delivery",
+    });
+
+    // ✅ Admin ko new order notification email
+    await sendAdminOrderNotification({
+      orderId: newOrder._id.toString(),
+      customerName,
+      customerEmail,
+      customerPhone,
+      items,
+      totalAmount,
+      shippingAddress,
+      paymentMethod: paymentMethod || "Cash on Delivery",
     });
 
     return successResponse(newOrder, "Order placed successfully", 201);

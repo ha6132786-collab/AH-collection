@@ -42,8 +42,18 @@ const emailLayout = (content: string) => `
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     @media only screen and (max-width: 480px) {
-      .content { padding-left: 16px !important; padding-right: 16px !important; }
-      .body-text { font-size: 16px !important; line-height: 1.7 !important; }
+      .content { padding-left: 12px !important; padding-right: 12px !important; }
+      .body-text { font-size: 10px !important; line-height: 1.6 !important; }
+      .heading { font-size: 13px !important; margin: 18px 0 8px 0 !important; }
+      .sub-heading { font-size: 13px !important; }
+      .body-heading { font-size: 13px !important; }
+      .header-title { font-size: 22px !important; }
+      .header-subtitle { font-size: 10px !important; }
+      .footer-text { font-size: 10px !important; }
+      .footer-link { font-size: 11px !important; }
+      table th, table td { font-size: 13px !important; padding: 8px 4px !important; }
+      .order-id-box { font-size: 14px !important; padding: 10px !important; }
+      .btn { display: block !important; width: 100% !important; padding: 10px 16px !important; font-size: 14px !important; box-sizing: border-box !important; }
     }
   </style>
 </head>
@@ -53,17 +63,17 @@ const emailLayout = (content: string) => `
       <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; max-width: 600px; border: 1px solid #ece2d2;">
 
         <tr><td style="background-color: #6f2638; padding: 30px 20px; text-align: center;">
-          <h1 style="color: #c9a24d; font-family: Georgia, serif; font-size: 26px; margin: 0; letter-spacing: 2px;">AH COLLECTION</h1>
-          <p style="color: #f6f0e7; font-size: 12px; margin: 8px 0 0 0; text-transform: uppercase; letter-spacing: 3px;">Ladies Fashion Boutique</p>
+          <h1 class="header-title" style="color: #c9a24d; font-family: Georgia, serif; font-size: 26px; margin: 0; letter-spacing: 2px;">AH COLLECTION</h1>
+          <p class="header-subtitle" style="color: #f6f0e7; font-size: 12px; margin: 8px 0 0 0; text-transform: uppercase; letter-spacing: 3px;">Ladies Fashion Boutique</p>
         </td></tr>
 
         <tr><td class="content" style="padding: 30px;">${content}</td></tr>
 
         <tr><td style="background-color: #561c2b; padding: 25px 20px; text-align: center;">
-          <p style="color: #f6f0e7; font-size: 14px; margin: 0 0 10px 0;">If you have any questions, feel free to contact us:</p>
-          <p style="color: #c9a24d; font-size: 15px; margin: 0 0 5px 0;">Phone: ${STORE_PHONE}</p>
-          <p style="color: #c9a24d; font-size: 15px; margin: 0;">Email: <a href="mailto:${STORE_EMAIL}" style="color: #c9a24d; text-decoration: underline;">${STORE_EMAIL}</a></p>
-          <p style="color: #f6f0e7; font-size: 12px; margin: 20px 0 0 0; opacity: 0.6;">&copy; ${new Date().getFullYear()} ${STORE_NAME}. All Rights Reserved.</p>
+          <p class="footer-text" style="color: #f6f0e7; font-size: 14px; margin: 0 0 10px 0;">If you have any questions, feel free to contact us:</p>
+          <p class="footer-link" style="color: #c9a24d; font-size: 15px; margin: 0 0 5px 0;">Phone: ${STORE_PHONE}</p>
+          <p class="footer-link" style="color: #c9a24d; font-size: 15px; margin: 0;">Email: <a href="mailto:${STORE_EMAIL}" style="color: #c9a24d; text-decoration: underline;">${STORE_EMAIL}</a></p>
+          <p class="footer-text" style="color: #f6f0e7; font-size: 12px; margin: 20px 0 0 0; opacity: 0.6;">&copy; ${new Date().getFullYear()} ${STORE_NAME}. All Rights Reserved.</p>
         </td></tr>
 
       </table>
@@ -76,10 +86,9 @@ const emailLayout = (content: string) => `
 const headingStyle =
   "color: #6f2638; font-family: Georgia, serif; font-size: 18px; margin: 25px 0 12px 0; border-bottom: 2px solid #c9a24d; padding-bottom: 8px;";
 const textStyle = "color: #2a1a1d; font-size: 15px; line-height: 1.6; margin: 0 0 10px 0;";
-const cellStyle = "padding: 12px 8px; border-bottom: 1px solid #ece2d2; color: #2a1a1d; font-size: 14px;";
-const headCellStyle = "color: #ffffff; padding: 12px 8px; font-size: 12px; text-transform: uppercase;";
+const addressStyle = "color: #2a1a1d; font-size: 15px; line-height: 1.6; margin: 0 0 10px 0; text-decoration: none;";
 
-// 1. Order Confirmation Email
+// 1. Order Confirmation Email (Customer)
 export async function sendOrderConfirmationEmail(
   customerEmail: string,
   customerName: string,
@@ -95,51 +104,35 @@ export async function sendOrderConfirmationEmail(
     const shortId = orderDetails.orderId.slice(-6).toUpperCase();
     const address = orderDetails.shippingAddress;
 
+    const fullAddress = `${esc(address.street)}, ${esc(address.city)}, ${esc(address.state)} ${esc(address.postalCode)}, ${esc(address.country)}`;
+
     const itemsHtml = orderDetails.items
       .map(
         (item) => `
-          <tr>
-            <td style="${cellStyle} line-height: 1.5;">${esc(item.name)}</td>
-            <td style="${cellStyle} text-align: center; white-space: nowrap;">${item.quantity}</td>
-            <td style="${cellStyle} text-align: right; white-space: nowrap;">Rs ${item.price.toLocaleString()}</td>
-          </tr>
+          <strong>Product:</strong> ${esc(item.name)}<br>
+          <strong>Quantity:</strong> ${item.quantity}<br>
+          <strong>Total:</strong> Rs ${item.price.toLocaleString()}<br><br>
         `
       )
       .join("");
 
     const content = `
-      <h2 style="color: #6f2638; font-family: Georgia, serif; font-size: 22px; margin: 0 0 15px 0;">Thank You for Your Order</h2>
+      <h2 class="body-heading" style="color: #6f2638; font-family: Georgia, serif; font-size: 22px; margin: 0 0 15px 0;">Thank You for Your Order</h2>
       <p class="body-text" style="${textStyle}">Dear <strong>${esc(customerName)}</strong>,</p>
       <p class="body-text" style="${textStyle}">We have received your order successfully. Our team is processing it and will dispatch it shortly.</p>
 
-      <p style="background-color: #f6f0e7; border: 1px solid #ece2d2; border-radius: 6px; padding: 12px 15px; color: #6f2638; font-size: 15px; font-weight: bold;">
+      <p class="order-id-box" style="background-color: #f6f0e7; border: 1px solid #ece2d2; border-radius: 6px; padding: 12px 15px; color: #6f2638; font-size: 15px; font-weight: bold;">
         Order ID: <span style="color: #a8832f;">#${shortId}</span>
       </p>
 
-      <h3 style="${headingStyle}">Order Details</h3>
-      <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
-        <thead>
-          <tr style="background-color: #6f2638;">
-            <th style="${headCellStyle} text-align: left;">Item</th>
-            <th style="${headCellStyle} text-align: center;">Qty</th>
-            <th style="${headCellStyle} text-align: right;">Price</th>
-          </tr>
-        </thead>
-        <tbody>${itemsHtml}</tbody>
-        <tfoot>
-          <tr>
-            <td colspan="2" style="padding: 15px 8px; text-align: right; font-weight: bold; color: #6f2638; font-size: 16px;">Total:</td>
-            <td style="padding: 15px 8px; text-align: right; font-weight: bold; color: #6f2638; font-size: 16px; white-space: nowrap;">Rs ${orderDetails.totalAmount.toLocaleString()}</td>
-          </tr>
-        </tfoot>
-      </table>
-
-      <h3 style="${headingStyle}">Shipping Address</h3>
+      <h3 class="heading" style="${headingStyle}">Order Details</h3>
       <p class="body-text" style="${textStyle}">
-        ${esc(address.street)},<br>
-        ${esc(address.city)}, ${esc(address.state)} ${esc(address.postalCode)},<br>
-        ${esc(address.country)}
+        ${itemsHtml}
+        <strong>Grand Total:</strong> Rs ${orderDetails.totalAmount.toLocaleString()}
       </p>
+
+      <h3 class="heading" style="${headingStyle}">Shipping Address</h3>
+      <p class="body-text" style="${addressStyle}">${fullAddress}</p>
       <p class="body-text" style="${textStyle}"><strong>Payment Method:</strong> ${esc(orderDetails.paymentMethod)}</p>
     `;
 
@@ -160,13 +153,13 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
   console.log("📧 [MAILER] sendPasswordResetEmail called for:", email);
   try {
     const content = `
-      <h2 style="color: #6f2638; font-family: Georgia, serif; font-size: 22px; margin: 0 0 15px 0;">Password Reset Request</h2>
+      <h2 class="body-heading" style="color: #6f2638; font-family: Georgia, serif; font-size: 22px; margin: 0 0 15px 0;">Password Reset Request</h2>
       <p class="body-text" style="${textStyle}">You requested to reset your password. Click the button below to set a new password:</p>
       <div style="text-align: center; margin: 25px 0;">
-        <a href="${esc(resetUrl)}" style="display: inline-block; padding: 12px 24px; background-color: #6f2638; color: #ffffff; text-decoration: none; border-radius: 5px; font-weight: 600;">Reset Password</a>
+        <a class="btn" href="${esc(resetUrl)}" style="display: inline-block; padding: 12px 24px; background-color: #6f2638; color: #ffffff; text-decoration: none; border-radius: 5px; font-weight: 600;">Reset Password</a>
       </div>
-      <p style="font-size: 14px; color: #666666; line-height: 1.6;">This link will expire in 15 minutes.</p>
-      <p style="font-size: 14px; color: #666666; line-height: 1.6;">If you didn't request this, please ignore this email.</p>
+      <p class="body-text" style="font-size: 14px; color: #666666; line-height: 1.6;">This link will expire in 15 minutes.</p>
+      <p class="body-text" style="font-size: 14px; color: #666666; line-height: 1.6;">If you didn't request this, please ignore this email.</p>
     `;
 
     await sendEmail({
@@ -178,5 +171,82 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
     console.log("✅ Password reset email sent successfully to:", email);
   } catch (error) {
     console.error("❌ Failed to send password reset email:", error);
+  }
+}
+
+// 3. Admin Order Notification Email (NEW FEATURE)
+export async function sendAdminOrderNotification(
+  orderDetails: {
+    orderId: string;
+    customerName: string;
+    customerEmail: string;
+    customerPhone: string;
+    items: any[];
+    totalAmount: number;
+    shippingAddress: any;
+    paymentMethod: string;
+  }
+) {
+  try {
+    const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
+    if (!adminEmail) {
+      console.log("⚠️ No ADMIN_EMAIL set, skipping admin notification");
+      return;
+    }
+
+    const shortId = orderDetails.orderId.slice(-6).toUpperCase();
+    const address = orderDetails.shippingAddress;
+
+    const fullAddress = `${esc(address.street)}, ${esc(address.city)}, ${esc(address.state)} ${esc(address.postalCode)}, ${esc(address.country)}`;
+
+    const itemsHtml = orderDetails.items
+      .map(
+        (item) => `
+          <strong>Product:</strong> ${esc(item.name)}<br>
+          <strong>Quantity:</strong> ${item.quantity}<br>
+          <strong>Total:</strong> Rs ${item.price.toLocaleString()}<br><br>
+        `
+      )
+      .join("");
+
+    const content = `
+      <h2 class="body-heading" style="color: #6f2638; font-family: Georgia, serif; font-size: 22px; margin: 0 0 15px 0;">🎉 New Order Received</h2>
+      <p class="body-text" style="${textStyle}">A new order has been placed on your store. Please review and process it.</p>
+
+      <p class="order-id-box" style="background-color: #f6f0e7; border: 1px solid #ece2d2; border-radius: 6px; padding: 12px 15px; color: #6f2638; font-size: 15px; font-weight: bold;">
+        Order ID: <span style="color: #a8832f;">#${shortId}</span>
+      </p>
+
+      <h3 class="heading" style="${headingStyle}">Customer Details</h3>
+      <p class="body-text" style="${textStyle}">
+        <strong>Name:</strong> ${esc(orderDetails.customerName)}<br>
+        <strong>Email:</strong> ${esc(orderDetails.customerEmail)}<br>
+        <strong>Phone:</strong> ${esc(orderDetails.customerPhone)}
+      </p>
+
+      <h3 class="heading" style="${headingStyle}">Order Details</h3>
+      <p class="body-text" style="${textStyle}">
+        ${itemsHtml}
+        <strong>Grand Total:</strong> Rs ${orderDetails.totalAmount.toLocaleString()}
+      </p>
+
+      <h3 class="heading" style="${headingStyle}">Shipping Address</h3>
+      <p class="body-text" style="${addressStyle}">${fullAddress}</p>
+      <p class="body-text" style="${textStyle}"><strong>Payment Method:</strong> ${esc(orderDetails.paymentMethod)}</p>
+
+      <div style="text-align: center; margin: 25px 0;">
+        <a class="btn" href="${esc(process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000")}/admin/orders" style="display: inline-block; padding: 12px 24px; background-color: #6f2638; color: #ffffff; text-decoration: none; border-radius: 5px; font-weight: 600;">View in Admin Panel</a>
+      </div>
+    `;
+
+    await sendEmail({
+      to: adminEmail,
+      subject: `🔔 New Order Received - #${shortId}`,
+      html: emailLayout(content),
+    });
+
+    console.log("✅ Admin order notification sent to:", adminEmail);
+  } catch (error) {
+    console.error("❌ Failed to send admin order notification:", error);
   }
 }

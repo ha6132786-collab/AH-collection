@@ -1,47 +1,29 @@
 "use client";
 
-import { useWishlist } from "@/context/WishlistContext";
-import ProductCard from "@/components/product/ProductCard";
 import Link from "next/link";
-import { Heart, Loader2 } from "lucide-react";
+import { Heart } from "lucide-react";
+import { useWishlist } from "@/context/WishlistContext";
+import ProductGrid from "@/components/product/ProductGrid";
 
 export default function WishlistPage() {
   const { wishlist, isLoading } = useWishlist();
 
-  if (isLoading) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 text-maroon animate-spin" />
-      </div>
-    );
-  }
-
   return (
-    <div className="bg-cream min-h-screen py-12">
-      <div className="mx-auto w-[95%] max-w-[1800px]">
-        
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-serif text-maroon mb-4">My Wishlist</h1>
-          <p className="text-ink/70">Your favorite items saved for later.</p>
-        </div>
+    <div className="container-page min-h-screen py-8 md:py-12">
+      <h1 className="mb-8 font-serif text-3xl font-bold text-black md:text-4xl">My wishlist</h1>
 
-        {wishlist.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-2xl border border-cream-dark">
-            <Heart className="h-16 w-16 text-cream-dark mx-auto mb-4" />
-            <p className="text-ink/60 text-lg font-medium">Your wishlist is empty.</p>
-            <p className="text-ink/40 text-sm mt-2 mb-6">Start adding your favorite items to the wishlist.</p>
-            <Link href="/shop" className="inline-block bg-maroon text-white px-6 py-3 rounded-md font-bold uppercase tracking-wider hover:bg-maroon-dark transition-colors">
-              Explore Products
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {wishlist.map((product) => (
-              <ProductCard key={product.id || (product as any)._id} product={product} />
-            ))}
-          </div>
-        )}
-      </div>
+      {!isLoading && wishlist.length === 0 ? (
+        <div className="py-16 text-center">
+          <Heart className="mx-auto mb-4 h-12 w-12 text-neutral-400" />
+          <p className="font-medium text-black">Your wishlist is empty.</p>
+          <p className="mb-6 mt-2 text-sm text-neutral-500">Tap the heart on any product to save it.</p>
+          <Link href="/shop" className="inline-flex h-12 items-center rounded-full bg-black px-8 font-semibold text-white hover:bg-neutral-800">
+            Explore products
+          </Link>
+        </div>
+      ) : (
+        <ProductGrid products={wishlist} loading={isLoading} />
+      )}
     </div>
   );
 }

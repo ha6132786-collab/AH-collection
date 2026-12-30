@@ -92,8 +92,8 @@ export default function CustomerRegisterPage() {
     <div className="bg-cream min-h-screen flex items-center justify-center p-4 py-12">
       <div className="w-full max-w-5xl bg-white rounded-2xl shadow-xl border border-cream-dark overflow-hidden flex flex-col md:flex-row">
         
-        {/* LEFT COLUMN: Image */}
-        <div className="relative w-full md:w-1/2 p-10 flex flex-col justify-center text-white min-h-[300px]">
+        {/* LEFT COLUMN: Image - Hidden on mobile */}
+        <div className="hidden md:flex relative w-full md:w-1/2 p-10 flex-col justify-center text-white min-h-[300px]">
           <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=1600&auto=format&fit=crop')" }} />
           <div className="absolute inset-0 bg-maroon/90" />
           <div className="relative z-10">
@@ -109,7 +109,7 @@ export default function CustomerRegisterPage() {
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Form */}
+        {/* RIGHT COLUMN: Form - Always visible, full width on mobile */}
         <div className="w-full md:w-1/2 p-8 md:p-10 overflow-y-auto max-h-[90vh]">
           <div className="text-center mb-6">
             <h1 className="text-3xl font-serif text-maroon mb-2">Create Account</h1>

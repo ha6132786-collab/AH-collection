@@ -4,11 +4,12 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, Heart, Minus, Plus, Share2, Star, Loader2 } from "lucide-react";
+import { ChevronRight, Heart, Minus, Plus, Share2, Star } from "lucide-react";
 import { formatPrice, calculateDiscount } from "@/lib/utils";
 import { WhatsAppIcon } from "@/components/ui/Icons";
 import { whatsappLink } from "@/lib/config";
 import { useCart } from "@/context/CartContext";
+import { useWishlist } from "@/context/WishlistContext";
 import { Product } from "@/types/product";
 
 interface Review {
@@ -19,18 +20,32 @@ interface Review {
   createdAt: string;
 }
 
+const tabs = ["description", "reviews", "shipping"];
+const field = "w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base outline-none focus:border-black focus:ring-1 focus:ring-black";
+
 export default function ProductPage() {
   const params = useParams();
   const slug = params.slug as string;
   const { addToCart } = useCart();
-  
+
+  const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  const [categories, setCategories] = useState<{ name: string; slug: string }[]>([]);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/categories")
+      .then((res) => res.json())
+      .then((data) => data.success && setCategories(data.data || []))
+      .catch((err) => console.error("Failed to fetch categories", err));
+  }, []);
+
   const [product, setProduct] = useState<Product | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState("description");
   const [mainImage, setMainImage] = useState("/placeholder.jpg");
+  const [failedImage, setFailedImage] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewForm, setReviewForm] = useState({ name: "", rating: 5, comment: "" });
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
@@ -40,16 +55,14 @@ export default function ProductPage() {
       try {
         const res = await fetch(`/api/products/slug/${slug}`);
         const data = await res.json();
-        
         if (data.success) {
-          const formattedProduct = { 
-            ...data.data, 
+          const formattedProduct = {
+            ...data.data,
             id: data.data._id || data.data.id,
-            slug: data.data.slug || slug
+            slug: data.data.slug || slug,
           };
           setProduct(formattedProduct);
           setMainImage(formattedProduct.images?.[0] || "/placeholder.jpg");
-          
           if (formattedProduct.id) {
             fetchReviews(formattedProduct.id);
           }
@@ -63,7 +76,6 @@ export default function ProductPage() {
         setLoading(false);
       }
     };
-
     if (slug) fetchProduct();
   }, [slug]);
 
@@ -81,7 +93,6 @@ export default function ProductPage() {
     e.preventDefault();
     if (!product) return;
     setIsSubmittingReview(true);
-
     try {
       const res = await fetch("/api/reviews", {
         method: "POST",
@@ -93,7 +104,6 @@ export default function ProductPage() {
           comment: reviewForm.comment,
         }),
       });
-
       const data = await res.json();
       if (data.success) {
         setReviews([data.data, ...reviews]);
@@ -108,10 +118,13 @@ export default function ProductPage() {
 
   if (loading) {
     return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 text-maroon animate-spin" />
-          <p className="text-maroon font-medium">Loading Product...</p>
+      <div className="container-page grid animate-pulse grid-cols-1 gap-8 py-8 md:grid-cols-2">
+        <div className="aspect-[3/4] w-full bg-neutral-200" />
+        <div className="space-y-4">
+          <div className="h-8 w-3/4 rounded bg-neutral-200" />
+          <div className="h-6 w-1/3 rounded bg-neutral-200" />
+          <div className="h-24 w-full rounded bg-neutral-200" />
+          <div className="h-14 w-full rounded-full bg-neutral-200" />
         </div>
       </div>
     );
@@ -119,10 +132,10 @@ export default function ProductPage() {
 
   if (error || !product) {
     return (
-      <div className="flex h-[60vh] flex-col items-center justify-center gap-4">
-        <h1 className="text-2xl font-serif text-maroon">{error || "Product Not Found"}</h1>
-        <Link href="/shop" className="bg-maroon text-white px-6 py-2 rounded-md text-sm font-semibold hover:bg-maroon-dark transition-colors">
-          Back to Shop
+      <div className="flex h-[60vh] flex-col items-center justify-center gap-4 px-4 text-center">
+        <h1 className="font-serif text-2xl text-black">{error || "Product Not Found"}</h1>
+        <Link href="/shop" className="inline-flex h-12 items-center rounded-full bg-black px-8 font-semibold text-white">
+          Back to shop
         </Link>
       </div>
     );
@@ -130,226 +143,254 @@ export default function ProductPage() {
 
   const discount = calculateDiscount(product.price, product.compareAtPrice);
   const isOutOfStock = product.inStock === false;
+  const showImage = mainImage !== "/placeholder.jpg" && mainImage !== failedImage;
+
+  const inWishlist = isInWishlist(product.id);
+  const category = categories.find(
+    (c) => c.name === product.category || c.slug === product.category
+  );
+  const categoryHref = category ? `/collections/${category.slug}` : "/shop";
+  const isThreePiece = /3\s*-?\s*(pc|piece)/i.test(`${product.category} ${product.name}`);
+
+  const toggleWishlist = () => {
+    if (inWishlist) removeFromWishlist(product.id);
+    else addToWishlist(product);
+  };
+
+  const shareNative = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, url: window.location.href });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {
+      // user ne share cancel kiya
+    }
+  };
+
+  const shareOn = (base: string) =>
+    window.open(base + encodeURIComponent(window.location.href), "_blank", "noopener,noreferrer");
 
   return (
-    <div className="bg-cream min-h-screen py-8">
-      <div className="mx-auto w-[95%] max-w-[1600px]">
-        
-        {/* Breadcrumb */}
-        <nav className="mb-6 flex flex-wrap items-center gap-2 text-xs text-ink/60">
-          <Link href="/" className="hover:text-maroon">Home</Link>
-          <ChevronRight className="h-3 w-3" />
-          <Link href={`/shop?category=${product.category}`} className="hover:text-maroon">
-            {product.category}
-          </Link>
-          <ChevronRight className="h-3 w-3" />
-          <span className="text-maroon font-medium truncate max-w-[200px]">{product.name}</span>
-        </nav>
+    <div className="container-page py-6 md:py-10">
+      <nav className="mb-6 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+        <Link href="/" className="hover:text-black">Home</Link>
+        <ChevronRight className="h-3 w-3" />
+        <Link href={categoryHref} className="hover:text-black">{product.category}</Link>
+        <ChevronRight className="h-3 w-3" />
+        <span className="max-w-[200px] truncate text-black">{product.name}</span>
+      </nav>
 
-        {/* Top Section */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 mb-12">
-          
-          {/* Left: Image Gallery */}
-          <div className="md:col-span-7 flex flex-col-reverse md:flex-row gap-4">
-            {product.images && product.images.length > 1 && (
-              <div className="flex md:flex-col gap-3 shrink-0 overflow-x-auto md:overflow-visible pb-2 md:pb-0">
-                {product.images.map((img: string, idx: number) => (
-                  <div 
-                    key={idx} 
-                    onClick={() => setMainImage(img)}
-                    className={`relative h-20 w-16 md:h-24 md:w-20 overflow-hidden rounded-md border cursor-pointer transition-colors shrink-0 ${mainImage === img ? 'border-maroon' : 'border-cream-dark hover:border-maroon'}`}
-                  >
-                    <Image src={img} alt={`${product.name} ${idx + 1}`} fill className="object-cover" />
-                  </div>
-                ))}
-              </div>
-            )}
-            
-            <div className="relative w-full h-[400px] sm:h-[500px] lg:h-[600px] overflow-hidden rounded-lg bg-white border border-cream-dark">
+      <div className="mb-12 grid grid-cols-1 gap-8 md:grid-cols-12 lg:gap-12">
+        <div className="flex min-w-0 flex-col-reverse gap-3 self-start md:col-span-7 md:flex-row">
+          {product.images && product.images.length > 1 && (
+            <div className="flex shrink-0 gap-2 overflow-x-auto md:flex-col">
+              {product.images.map((img, idx) => (
+                <button
+                  type="button"
+                  key={idx}
+                  onClick={() => setMainImage(img)}
+                  aria-label={`Show image ${idx + 1}`}
+                  className={`relative h-20 w-16 shrink-0 cursor-pointer overflow-hidden border-2 md:h-24 md:w-20 ${mainImage === img ? "border-black" : "border-transparent"}`}
+                >
+                  <Image src={img} alt="" fill sizes="80px" className="object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="relative aspect-[3/4] w-full min-w-0 overflow-hidden bg-neutral-100 md:flex-1">
+            {showImage ? (
               <Image
                 src={mainImage}
                 alt={product.name}
                 fill
                 priority
-                className="object-cover object-center"
+                onError={() => setFailedImage(mainImage)}
                 sizes="(max-width: 768px) 100vw, 55vw"
+                className="object-cover object-center"
               />
-              {discount && (
-                <span className="absolute left-4 top-4 rounded-full bg-maroon px-3 py-1 text-sm font-semibold text-white z-20">
-                  -{discount}% OFF
-                </span>
-              )}
-              {isOutOfStock && (
-                <span className="absolute right-4 top-4 bg-white/90 backdrop-blur-sm text-maroon px-3 py-1.5 rounded-full font-bold uppercase tracking-wider text-xs shadow-md z-20">
-                  Out of Stock
-                </span>
-              )}
-            </div>
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center bg-black p-6 text-center font-serif text-3xl font-bold text-white">
+                {product.name}
+              </div>
+            )}
           </div>
+        </div>
 
-          {/* Right: Product Info */}
-          <div className="md:col-span-5 flex flex-col">
-            {/* Title: Poppins Font + Maroon Color + Bold */}
-            <h1 className="font-sans text-3xl sm:text-4xl font-bold text-maroon mb-2">{product.name}</h1>
-            
-            <div className="flex items-center gap-3 mb-4">
-              {product.compareAtPrice && (
-                <span className="text-lg text-ink/50 line-through">{formatPrice(product.compareAtPrice)}</span>
-              )}
-              <span className="text-2xl font-bold text-maroon">{formatPrice(product.price)}</span>
+        <div className="md:col-span-5">
+          <h1 className="mb-3 font-serif text-2xl font-bold text-black sm:text-4xl">{product.name}</h1>
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <span className="text-2xl font-bold text-black">{formatPrice(product.price)}</span>
+            {product.compareAtPrice ? (
+              <span className="text-lg text-neutral-500 line-through">{formatPrice(product.compareAtPrice)}</span>
+            ) : null}
+            {discount ? <span className="rounded-full bg-black px-3 py-1 text-xs font-semibold text-white">-{discount}%</span> : null}
+          </div>
+          <p className="mb-6 text-sm leading-relaxed text-neutral-700">{product.description}</p>
+          <ul className="mb-6 space-y-2 text-sm text-neutral-700">
+            <li><b className="text-black">Fabric:</b> {product.fabric || "N/A"}</li>
+            <li><b className="text-black">Work:</b> {product.work || "N/A"}</li>
+            <li><b className="text-black">Type:</b> {product.category}</li>
+            <li><b className="text-black">Occasion:</b> Festive, Wedding & Formal Wear</li>
+          </ul>
+
+          {isOutOfStock ? (
+            <div className="mb-3 flex h-14 items-center justify-center rounded-full bg-neutral-200 font-semibold text-neutral-500">
+              Out of stock
             </div>
-
-            <p className="text-sm text-ink/80 mb-6 leading-relaxed">{product.description}</p>
-
-            <ul className="text-sm text-ink/80 space-y-3 mb-6 list-disc pl-4 font-medium">
-              <li><span className="font-bold text-ink">Fabric:</span> {product.fabric || "N/A"}</li>
-              <li><span className="font-bold text-ink">Work:</span> {product.work || "N/A"}</li>
-              <li><span className="font-bold text-ink">Type:</span> {product.category}</li>
-              <li><span className="font-bold text-ink">Occasion:</span> Festive, Wedding & Formal Wear</li>
-            </ul>
-
-            {/* Out of Stock / Add to Cart */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mb-6">
-              {isOutOfStock ? (
-                <div className="w-full bg-gray-200 text-gray-600 py-3 rounded-md text-center font-bold uppercase tracking-wider">
-                  Out of Stock
-                </div>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between border border-ink/20 rounded-md bg-white w-full sm:w-auto">
-                    <button onClick={() => setQuantity(q => q > 1 ? q - 1 : 1)} className="px-4 py-3 text-ink/60 hover:text-maroon cursor-pointer"><Minus className="h-4 w-4" /></button>
-                    <span className="px-4 text-sm font-medium">{quantity}</span>
-                    <button onClick={() => setQuantity(q => q + 1)} className="px-4 py-3 text-ink/60 hover:text-maroon cursor-pointer"><Plus className="h-4 w-4" /></button>
-                  </div>
-                  
-                  <button 
-                    type="button"
-                    onClick={() => addToCart(product, quantity)}
-                    className="w-full sm:w-auto rounded-md bg-maroon px-8 py-3 text-sm font-bold uppercase tracking-wider text-white transition-colors hover:bg-maroon-dark cursor-pointer text-center"
-                  >
-                    Add to Cart
-                  </button>
-                </>
-              )}
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mb-8">
-              <a
-                href={whatsappLink(`I want to order: ${product.name} for ${formatPrice(product.price)}`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 rounded-md border border-[#25D366] text-[#25D366] hover:bg-[#25D366] hover:text-white px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer w-full sm:w-auto"
-              >
-                <WhatsAppIcon className="h-4 w-4" /> Order on WhatsApp
-              </a>
-
-              <button type="button" className="flex items-center justify-center gap-2 text-sm font-semibold text-ink/70 hover:text-maroon transition-colors cursor-pointer">
-                <Heart className="h-4 w-4" /> Add to wishlist
+          ) : (
+            <div className="mb-3 flex gap-3">
+              <div className="flex h-14 items-center rounded-full border border-neutral-300">
+                <button type="button" aria-label="Decrease quantity" onClick={() => setQuantity((q) => (q > 1 ? q - 1 : 1))} className="h-full cursor-pointer px-4"><Minus className="h-4 w-4" /></button>
+                <span className="w-6 text-center text-sm font-semibold">{quantity}</span>
+                <button type="button" aria-label="Increase quantity" onClick={() => setQuantity((q) => q + 1)} className="h-full cursor-pointer px-4"><Plus className="h-4 w-4" /></button>
+              </div>
+              <button type="button" onClick={() => addToCart(product, quantity)} className="h-14 flex-1 cursor-pointer rounded-full bg-black font-semibold text-white hover:bg-neutral-800">
+                Add to cart
               </button>
             </div>
+          )}
 
-            <div className="text-xs text-ink/60 border-t border-cream-dark pt-4 space-y-2">
-              <p><span className="font-semibold text-ink">Category:</span> {product.category}</p>
-              <div className="flex items-center gap-3">
-                <span className="font-semibold text-ink">Share:</span>
-                <button className="hover:text-maroon cursor-pointer"><Share2 className="h-4 w-4" /></button>
-                <span className="text-sm font-bold cursor-pointer hover:text-maroon">f</span>
-                <span className="text-sm font-bold cursor-pointer hover:text-maroon">t</span>
-                <span className="text-sm font-bold cursor-pointer hover:text-maroon">in</span>
-              </div>
+          <a
+            href={whatsappLink(`I want to order: ${product.name} for ${formatPrice(product.price)}`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mb-3 flex h-14 items-center justify-center gap-2 rounded-full border border-black font-semibold text-black hover:bg-black hover:text-white"
+          >
+            <WhatsAppIcon className="h-5 w-5" /> Order on WhatsApp
+          </a>
+
+          {/* Wishlist + Share section (updated) */}
+          <button
+            type="button"
+            onClick={toggleWishlist}
+            className="mb-6 flex h-12 w-full cursor-pointer items-center justify-center gap-2 text-sm font-semibold text-black"
+          >
+            <Heart className={`h-4 w-4 ${inWishlist ? "fill-current" : ""}`} />
+            {inWishlist ? "Remove from wishlist" : "Add to wishlist"}
+          </button>
+
+          <div className="space-y-3 border-t border-neutral-200 pt-4 text-xs text-neutral-500">
+            <p><b className="text-black">Category:</b> {product.category}</p>
+            <div className="flex items-center gap-4">
+              <b className="text-black">Share:</b>
+              <button
+                type="button"
+                aria-label="Share"
+                onClick={shareNative}
+                className="cursor-pointer hover:text-black"
+              >
+                <Share2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Share on Facebook"
+                onClick={() => shareOn("https://www.facebook.com/sharer/sharer.php?u=")}
+                className="cursor-pointer text-sm font-bold hover:text-black"
+              >
+                f
+              </button>
+              <button
+                type="button"
+                aria-label="Share on X"
+                onClick={() => shareOn("https://twitter.com/intent/tweet?url=")}
+                className="cursor-pointer text-sm font-bold hover:text-black"
+              >
+                t
+              </button>
+              <button
+                type="button"
+                aria-label="Share on LinkedIn"
+                onClick={() => shareOn("https://www.linkedin.com/sharing/share-offsite/?url=")}
+                className="cursor-pointer text-sm font-bold hover:text-black"
+              >
+                in
+              </button>
+              {copied && <span role="status">Link copied</span>}
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Tabs */}
-        <div className="bg-white rounded-lg border border-cream-dark overflow-hidden mb-12">
-          <div className="flex overflow-x-auto border-b border-cream-dark hide-scrollbar">
-            <button onClick={() => setActiveTab("description")} className={`shrink-0 px-4 sm:px-6 py-4 text-xs sm:text-sm font-semibold uppercase tracking-wider cursor-pointer transition-colors border-b-2 ${activeTab === "description" ? "text-maroon border-maroon bg-cream/30" : "text-ink/50 hover:text-maroon border-transparent"}`}>Description</button>
-            <button onClick={() => setActiveTab("reviews")} className={`shrink-0 px-4 sm:px-6 py-4 text-xs sm:text-sm font-semibold uppercase tracking-wider cursor-pointer transition-colors border-b-2 ${activeTab === "reviews" ? "text-maroon border-maroon bg-cream/30" : "text-ink/50 hover:text-maroon border-transparent"}`}>Reviews ({reviews.length})</button>
-            <button onClick={() => setActiveTab("shipping")} className={`shrink-0 px-4 sm:px-6 py-4 text-xs sm:text-sm font-semibold uppercase tracking-wider cursor-pointer transition-colors border-b-2 ${activeTab === "shipping" ? "text-maroon border-maroon bg-cream/30" : "text-ink/50 hover:text-maroon border-transparent"}`}>Shipping</button>
-          </div>
+      <div className="flex gap-6 overflow-x-auto border-b border-neutral-200">
+        {tabs.map((tab) => (
+          <button
+            type="button"
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`shrink-0 cursor-pointer border-b-2 py-4 text-sm font-semibold capitalize ${activeTab === tab ? "border-black text-black" : "border-transparent text-neutral-500"}`}
+          >
+            {tab}{tab === "reviews" ? ` (${reviews.length})` : ""}
+          </button>
+        ))}
+      </div>
 
-          <div className="p-4 sm:p-6 md:p-8 text-sm text-ink/80 leading-relaxed">
-            {activeTab === "description" && (
-              <div>
-                <p className="mb-6 whitespace-pre-line">{product.longDescription || product.description}</p>
-                <h4 className="font-bold text-ink text-base mb-3">What's Included in the Box:</h4>
-                <ul className="list-disc pl-5 space-y-2 mb-6">
-                  <li>1 x Unstitched Shirt Piece</li>
-                  <li>1 x Unstitched Trouser Piece</li>
-                  <li>Care Instructions Included</li>
-                </ul>
-              </div>
-            )}
-            
-            {activeTab === "reviews" && (
-              <div>
-                <div className="space-y-6 mb-8">
-                  {reviews.length === 0 ? (
-                    <p className="text-center text-ink/60 py-6">There are no reviews yet.</p>
-                  ) : (
-                    reviews.map((rev) => (
-                      <div key={rev._id} className="border-b border-cream-dark pb-4 last:border-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="font-bold text-ink">{rev.customerName}</span>
-                          <span className="text-xs text-ink/50">({new Date(rev.createdAt).toLocaleDateString()})</span>
-                        </div>
-                        <div className="flex text-gold mb-2">
-                          {[...Array(5)].map((_, i) => (
-                            <Star key={i} className={`h-4 w-4 ${i < rev.rating ? 'fill-current' : 'text-gray-300'}`} />
-                          ))}
-                        </div>
-                        <p className="text-ink/70">{rev.comment}</p>
-                      </div>
-                    ))
-                  )}
+      <div className="max-w-3xl py-6 text-sm leading-relaxed text-neutral-700">
+        {activeTab === "description" && (
+          <>
+            <p className="mb-6 whitespace-pre-line">{product.longDescription || product.description}</p>
+            <h4 className="mb-3 text-base font-bold text-black">What&apos;s included in the box</h4>
+            <ul className="list-disc space-y-2 pl-5">
+              <li>1 x Unstitched Shirt Piece</li>
+              <li>1 x Unstitched Trouser Piece</li>
+              {isThreePiece && <li>1 x Dupatta</li>}
+              <li>Care Instructions Included</li>
+            </ul>
+          </>
+        )}
+
+        {activeTab === "reviews" && (
+          <>
+            {reviews.length === 0 ? (
+              <p className="py-4 text-neutral-500">There are no reviews yet.</p>
+            ) : (
+              reviews.map((rev) => (
+                <div key={rev._id} className="mb-4 border-b border-neutral-200 pb-4">
+                  <p className="font-bold text-black">
+                    {rev.customerName} <span className="text-xs font-normal text-neutral-500">({new Date(rev.createdAt).toLocaleDateString()})</span>
+                  </p>
+                  <div className="my-1 flex">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star key={s} className={`h-4 w-4 ${s <= rev.rating ? "fill-black text-black" : "text-neutral-300"}`} />
+                    ))}
+                  </div>
+                  <p>{rev.comment}</p>
                 </div>
-
-                <div className="bg-cream/50 p-4 sm:p-6 rounded-lg border border-cream-dark mt-6">
-                  <h4 className="font-bold text-maroon text-lg mb-4">Write a Review</h4>
-                  <form onSubmit={handleReviewSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-ink mb-1">Your Name</label>
-                        <input required type="text" value={reviewForm.name} onChange={(e) => setReviewForm({...reviewForm, name: e.target.value})} className="w-full border border-cream-dark rounded-md px-4 py-2 focus:ring-2 focus:ring-maroon outline-none" placeholder="Your Name" />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-ink mb-1">Rating</label>
-                        <select value={reviewForm.rating} onChange={(e) => setReviewForm({...reviewForm, rating: Number(e.target.value)})} className="w-full border border-cream-dark rounded-md px-4 py-2 focus:ring-2 focus:ring-maroon outline-none">
-                          <option value="5">5 Stars (Excellent)</option>
-                          <option value="4">4 Stars (Good)</option>
-                          <option value="3">3 Stars (Average)</option>
-                          <option value="2">2 Stars (Poor)</option>
-                          <option value="1">1 Star (Terrible)</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-ink mb-1">Comment</label>
-                      <textarea required value={reviewForm.comment} onChange={(e) => setReviewForm({...reviewForm, comment: e.target.value})} rows={3} className="w-full border border-cream-dark rounded-md px-4 py-2 focus:ring-2 focus:ring-maroon outline-none resize-none" placeholder="Share your thoughts..."></textarea>
-                    </div>
-                    <button type="submit" disabled={isSubmittingReview} className="bg-maroon text-white px-6 py-2 rounded-md font-semibold hover:bg-maroon-dark transition-colors cursor-pointer disabled:opacity-70">
-                      {isSubmittingReview ? "Submitting..." : "Submit Review"}
-                    </button>
-                  </form>
-                </div>
-              </div>
+              ))
             )}
-            
-            {activeTab === "shipping" && (
-              <div>
-                <h4 className="font-bold text-ink text-base mb-3">Shipping & Delivery</h4>
-                <p className="mb-4">We offer Cash on Delivery (COD) all across Pakistan. Orders are dispatched within 24-48 hours.</p>
-                <ul className="list-disc pl-5 space-y-2">
-                  <li>Standard Delivery Time: 3 to 5 Working Days.</li>
-                  <li>Free Shipping on all orders.</li>
-                  <li>Delivery available nationwide.</li>
-                </ul>
-              </div>
-            )}
-          </div>
-        </div>
 
+            <form onSubmit={handleReviewSubmit} className="mt-6 space-y-4">
+              <h4 className="text-lg font-bold text-black">Write a review</h4>
+              <input required aria-label="Your name" placeholder="Your name" value={reviewForm.name} onChange={(e) => setReviewForm({ ...reviewForm, name: e.target.value })} className={field} />
+              <select aria-label="Rating" value={reviewForm.rating} onChange={(e) => setReviewForm({ ...reviewForm, rating: Number(e.target.value) })} className={field}>
+                <option value="5">5 Stars (Excellent)</option>
+                <option value="4">4 Stars (Good)</option>
+                <option value="3">3 Stars (Average)</option>
+                <option value="2">2 Stars (Poor)</option>
+                <option value="1">1 Star (Terrible)</option>
+              </select>
+              <textarea required rows={3} aria-label="Comment" placeholder="Share your thoughts..." value={reviewForm.comment} onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })} className={`${field} resize-none`} />
+              <button type="submit" disabled={isSubmittingReview} className="h-12 cursor-pointer rounded-full bg-black px-8 font-semibold text-white hover:bg-neutral-800 disabled:opacity-60">
+                {isSubmittingReview ? "Submitting..." : "Submit review"}
+              </button>
+            </form>
+          </>
+        )}
+
+        {activeTab === "shipping" && (
+          <>
+            <h4 className="mb-3 text-base font-bold text-black">Shipping & delivery</h4>
+            <p className="mb-4">We offer Cash on Delivery (COD) all across Pakistan. Orders are dispatched within 24-48 hours.</p>
+            <ul className="list-disc space-y-2 pl-5">
+              <li>Standard Delivery Time: 3 to 5 Working Days.</li>
+              <li>Free Shipping on all orders.</li>
+              <li>Delivery available nationwide.</li>
+            </ul>
+          </>
+        )}
       </div>
     </div>
   );

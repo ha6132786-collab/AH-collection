@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { Product } from "@/types/product";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 interface WishlistContextType {
   wishlist: Product[];
@@ -17,35 +17,50 @@ const WishlistContext = createContext<WishlistContextType | undefined>(undefined
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [wishlist, setWishlist] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [token, setToken] = useState<string | null>(null);
 
+  // Har page change par token check karein
   useEffect(() => {
-    const fetchWishlist = async () => {
-      const token = localStorage.getItem("customerToken");
-      if (!token) {
-        setIsLoading(false);
-        return;
-      }
+    const stored = localStorage.getItem("customerToken");
+    setToken(stored);
+    if (!stored) {
+      setWishlist([]);
+      setIsLoading(false);
+    }
+  }, [pathname]);
 
+  // Token badalne par wishlist fetch karein
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+
+    const fetchWishlist = async () => {
+      setIsLoading(true);
       try {
         const res = await fetch("/api/wishlist", {
           headers: { Authorization: `Bearer ${token}` },
           cache: "no-store",
         });
         const data = await res.json();
-        if (data.success) {
+        if (data.success && !cancelled) {
           setWishlist(data.data || []);
         }
       } catch (error) {
         console.error("Failed to fetch wishlist", error);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
     fetchWishlist();
-  }, []);
+    return () => {
+      cancelled = true;
+      setWishlist([]);
+    };
+  }, [token]);
 
   const addToWishlist = async (product: Product) => {
     const token = localStorage.getItem("customerToken");
@@ -55,7 +70,6 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     }
 
     const productId = (product as any)._id || product.id;
-    
     setWishlist((prev) => [...prev, product]);
 
     try {
@@ -67,7 +81,6 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         },
         body: JSON.stringify({ productId }),
       });
-
       if (!res.ok) {
         setWishlist((prev) => prev.filter((p) => ((p as any)._id || p.id) !== productId));
       }
@@ -89,7 +102,6 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
-
       if (!res.ok) {
         setWishlist(previousWishlist);
       }
@@ -99,22 +111,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const isInWishlist = (productId: string) => {
-    return wishlist.some((p) => ((p as any)._id || p.id) === productId);
-  };
-
-  const wishlistCount = wishlist.length;
+  const isInWishlist = (productId: string) =>
+    wishlist.some((p) => ((p as any)._id || p.id) === productId);
 
   return (
     <WishlistContext.Provider
-      value={{
-        wishlist,
-        isLoading,
-        addToWishlist,
-        removeFromWishlist,
-        isInWishlist,
-        wishlistCount,
-      }}
+      value={{ wishlist, isLoading, addToWishlist, removeFromWishlist, isInWishlist, wishlistCount: wishlist.length }}
     >
       {children}
     </WishlistContext.Provider>

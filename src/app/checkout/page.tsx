@@ -6,24 +6,38 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/utils";
-import { ChevronLeft, ShieldCheck, Loader2 } from "lucide-react";
+import { ChevronLeft, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import Modal from "@/components/ui/Modal";
+
+const contactFields = [
+  { name: "firstName", label: "First name", type: "text", auto: "given-name", wide: false },
+  { name: "lastName", label: "Last name", type: "text", auto: "family-name", wide: false },
+  { name: "email", label: "Email address", type: "email", auto: "email", wide: false },
+  { name: "phone", label: "Phone number", type: "tel", auto: "tel", wide: false },
+] as const;
+
+const addressFields = [
+  { name: "address", label: "Street address", type: "text", auto: "street-address", wide: true },
+  { name: "city", label: "City", type: "text", auto: "address-level2", wide: false },
+  { name: "postalCode", label: "Postal code (optional)", type: "text", auto: "postal-code", wide: false },
+] as const;
+
+const provinces = ["Punjab", "Sindh", "Khyber Pakhtunkhwa", "Balochistan", "Islamabad", "Gilgit-Baltistan", "Azad Kashmir"];
+
+const inputClass = "mt-1.5 h-12 w-full rounded-lg border border-neutral-300 bg-white px-4 text-base font-normal outline-none focus:border-black focus:ring-1 focus:ring-black";
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { cart, cartTotal, clearCart } = useCart();
-  const { user, token } = useAuth();
-  
+  const { token } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
   const [modal, setModal] = useState({
     isOpen: false,
     title: "",
     message: "",
     type: "info" as "success" | "error" | "info",
   });
-
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -31,10 +45,11 @@ export default function CheckoutPage() {
     phone: "",
     address: "",
     city: "",
+    province: "Punjab",
     postalCode: "",
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
@@ -50,16 +65,16 @@ export default function CheckoutPage() {
         shippingAddress: {
           street: formData.address,
           city: formData.city,
-          state: "Punjab",
+          state: formData.province,
           postalCode: formData.postalCode || "38000",
           country: "Pakistan",
         },
-        items: cart.map(item => ({
+        items: cart.map((item) => ({
           productId: item.product.id || (item.product as any)._id,
           name: item.product.name,
           quantity: item.quantity,
           price: item.product.price,
-          image: item.product.images[0]
+          image: item.product.images[0],
         })),
         totalAmount: cartTotal,
         paymentMethod: "Cash on Delivery",
@@ -84,9 +99,7 @@ export default function CheckoutPage() {
           type: "success",
         });
         clearCart();
-        setTimeout(() => {
-          router.push("/");
-        }, 2500);
+        setTimeout(() => router.push("/"), 2500);
       } else {
         setModal({
           isOpen: true,
@@ -107,154 +120,126 @@ export default function CheckoutPage() {
     }
   };
 
+  const popup = (
+    <Modal
+      isOpen={modal.isOpen}
+      onClose={() => setModal({ ...modal, isOpen: false })}
+      title={modal.title}
+      message={modal.message}
+      type={modal.type}
+    />
+  );
+
   if (cart.length === 0) {
     return (
-      <div className="container-page py-20 text-center">
-        <h1 className="text-3xl font-serif text-maroon mb-4">Your Cart is Empty</h1>
-        <Link href="/" className="text-maroon font-semibold hover:underline">
-          Return to Shop
+      <div className="container-page min-h-[60vh] py-20 text-center">
+        <h1 className="mb-6 font-serif text-3xl font-bold text-black">
+          {modal.type === "success" ? "Thank you for your order" : "Your cart is empty"}
+        </h1>
+        <Link href="/shop" className="inline-flex h-12 items-center rounded-full bg-black px-8 font-semibold text-white hover:bg-neutral-800">
+          Continue shopping
         </Link>
+        {popup}
       </div>
     );
   }
 
+  const renderFields = (fields: typeof contactFields | typeof addressFields) =>
+    fields.map((f) => (
+      <label key={f.name} className={`block text-sm font-medium text-black ${f.wide ? "sm:col-span-2" : ""}`}>
+        {f.label}
+        <input
+          required={f.name !== "postalCode"}
+          type={f.type}
+          name={f.name}
+          autoComplete={f.auto}
+          value={formData[f.name]}
+          onChange={handleChange}
+          className={inputClass}
+        />
+      </label>
+    ));
+
   return (
-    <div className="bg-cream min-h-screen py-10">
-      <div className="mx-auto w-[95%] max-w-[1200px]">
-        
-        <Link href="/" className="inline-flex items-center text-sm font-medium text-maroon hover:underline mb-6">
-          <ChevronLeft className="h-4 w-4 mr-1" /> Back to Shop
-        </Link>
+    <div className="container-page max-w-6xl py-6 md:py-10">
+      <Link href="/shop" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-neutral-500 hover:text-black">
+        <ChevronLeft className="h-4 w-4" /> Back to shop
+      </Link>
+      <h1 className="mb-8 font-serif text-3xl font-bold text-black md:text-4xl">Checkout</h1>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
-          {/* Left Side: Form */}
-          <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-lg border border-cream-dark shadow-sm">
-            <h2 className="text-2xl font-serif text-maroon mb-6">Checkout Details</h2>
-            
-            <form onSubmit={handlePlaceOrder} className="space-y-6">
-              
-              {/* Contact Information */}
-              <div>
-                <h3 className="text-lg font-semibold text-ink mb-4">Contact Information</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-ink/60 uppercase tracking-wider mb-1.5">First Name</label>
-                    <input required type="text" name="firstName" value={formData.firstName} onChange={handleChange} placeholder="Your First Name" className="w-full border border-cream-dark rounded-md px-4 py-2.5 text-sm focus:ring-2 focus:ring-maroon outline-none" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-ink/60 uppercase tracking-wider mb-1.5">Last Name</label>
-                    <input required type="text" name="lastName" value={formData.lastName} onChange={handleChange} placeholder="Your Last Name" className="w-full border border-cream-dark rounded-md px-4 py-2.5 text-sm focus:ring-2 focus:ring-maroon outline-none" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-ink/60 uppercase tracking-wider mb-1.5">Email Address</label>
-                    <input required type="email" name="email" value={formData.email} onChange={handleChange} placeholder="your@email.com" className="w-full border border-cream-dark rounded-md px-4 py-2.5 text-sm focus:ring-2 focus:ring-maroon outline-none" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-ink/60 uppercase tracking-wider mb-1.5">Phone Number</label>
-                    <input required type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="0300 1234567" className="w-full border border-cream-dark rounded-md px-4 py-2.5 text-sm focus:ring-2 focus:ring-maroon outline-none" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Shipping Address */}
-              <div>
-                <h3 className="text-lg font-semibold text-ink mb-4">Shipping Address</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-ink/60 uppercase tracking-wider mb-1.5">Street Address</label>
-                    <input required type="text" name="address" value={formData.address} onChange={handleChange} placeholder="House No, Street, Area" className="w-full border border-cream-dark rounded-md px-4 py-2.5 text-sm focus:ring-2 focus:ring-maroon outline-none" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-ink/60 uppercase tracking-wider mb-1.5">City</label>
-                    <input required type="text" name="city" value={formData.city} onChange={handleChange} placeholder="Your City" className="w-full border border-cream-dark rounded-md px-4 py-2.5 text-sm focus:ring-2 focus:ring-maroon outline-none" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-ink/60 uppercase tracking-wider mb-1.5">Postal Code (Optional)</label>
-                    <input type="text" name="postalCode" value={formData.postalCode} onChange={handleChange} placeholder="Postal Code" className="w-full border border-cream-dark rounded-md px-4 py-2.5 text-sm focus:ring-2 focus:ring-maroon outline-none" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Payment Method */}
-              <div>
-                <h3 className="text-lg font-semibold text-ink mb-4">Payment Method</h3>
-                <div className="border-2 border-maroon bg-cream/50 p-4 rounded-md flex items-center gap-3">
-                  <input type="radio" checked readOnly className="accent-maroon w-4 h-4" />
-                  <div>
-                    <p className="text-sm font-semibold text-ink">Cash on Delivery (COD)</p>
-                    <p className="text-xs text-ink/60">Pay when your order arrives</p>
-                  </div>
-                </div>
-              </div>
-
-              <button 
-                type="submit" 
-                disabled={isSubmitting}
-                className="w-full bg-maroon text-white font-bold uppercase tracking-wider py-4 rounded-md hover:bg-maroon-dark transition-colors disabled:opacity-70 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Processing...</> : "Place Order (COD)"}
-              </button>
-            </form>
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <form onSubmit={handlePlaceOrder} className="space-y-8 lg:col-span-7">
+          <div>
+            <h2 className="mb-4 font-serif text-lg font-bold text-black">Contact information</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{renderFields(contactFields)}</div>
           </div>
 
-          {/* Right Side: Order Summary */}
-          <div className="lg:col-span-5">
-            <div className="bg-white p-6 rounded-lg border border-cream-dark shadow-sm sticky top-28">
-              <h2 className="text-xl font-serif text-maroon mb-4 border-b border-cream-dark pb-3">Order Summary</h2>
-              
-              <div className="space-y-4 max-h-[300px] overflow-y-auto pr-2 mb-6">
-                {cart.map((item, index) => {
-                  const itemId = item.product.id || (item.product as any)._id || index;
-                  return (
-                    <div key={`${itemId}-${index}`} className="flex gap-4">
-                      <div className="relative h-20 w-16 shrink-0 rounded-md overflow-hidden bg-cream">
-                        <Image src={item.product.images[0]} alt={item.product.name} fill className="object-cover" />
-                      </div>
-                      <div className="flex flex-1 flex-col justify-between">
-                        <div>
-                          <p className="text-sm font-semibold text-ink line-clamp-2">{item.product.name}</p>
-                          <p className="text-xs text-ink/60 mt-1">Qty: {item.quantity}</p>
-                        </div>
-                        <p className="text-sm font-bold text-maroon">{formatPrice(item.product.price * item.quantity)}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="border-t border-cream-dark pt-4 space-y-3">
-                <div className="flex justify-between text-sm text-ink/70">
-                  <span>Subtotal</span>
-                  <span>{formatPrice(cartTotal)}</span>
-                </div>
-                <div className="flex justify-between text-sm text-ink/70">
-                  <span>Shipping</span>
-                  <span className="text-green-600 font-medium">Free</span>
-                </div>
-                <div className="flex justify-between text-lg font-bold text-maroon border-t border-cream-dark pt-3">
-                  <span>Total</span>
-                  <span>{formatPrice(cartTotal)}</span>
-                </div>
-              </div>
-
-              <div className="mt-6 flex items-center justify-center gap-2 text-xs text-ink/50">
-                <ShieldCheck className="h-4 w-4 text-green-600" />
-                <span>Safe & Secure Shopping</span>
-              </div>
+          <div>
+            <h2 className="mb-4 font-serif text-lg font-bold text-black">Shipping address</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {renderFields(addressFields)}
+              <label className="block text-sm font-medium text-black">
+                Province / region
+                <select name="province" value={formData.province} onChange={handleChange} className={inputClass}>
+                  {provinces.map((p) => (
+                    <option key={p}>{p}</option>
+                  ))}
+                </select>
+              </label>
             </div>
           </div>
 
-        </div>
-      </div>
+          <div>
+            <h2 className="mb-4 font-serif text-lg font-bold text-black">Payment method</h2>
+            <label className="flex items-center gap-3 rounded-lg border-2 border-black p-4">
+              <input type="radio" checked readOnly className="h-4 w-4 accent-black" />
+              <span>
+                <span className="block text-sm font-semibold text-black">Cash on Delivery (COD)</span>
+                <span className="block text-xs text-neutral-500">Pay when your order arrives</span>
+              </span>
+            </label>
+          </div>
 
-      <Modal
-        isOpen={modal.isOpen}
-        onClose={() => setModal({ ...modal, isOpen: false })}
-        title={modal.title}
-        message={modal.message}
-        type={modal.type}
-      />
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="h-14 w-full cursor-pointer rounded-full bg-black font-semibold text-white hover:bg-neutral-800 disabled:opacity-60"
+          >
+            {isSubmitting ? "Placing order…" : `Place order · ${formatPrice(cartTotal)}`}
+          </button>
+        </form>
+
+        <aside className="lg:col-span-5">
+          <div className="sticky top-28 bg-neutral-100 p-5 md:p-6">
+            <h2 className="mb-4 font-serif text-xl font-bold text-black">Order summary</h2>
+            <div className="mb-5 max-h-[320px] space-y-4 overflow-y-auto">
+              {cart.map((item, index) => (
+                <div key={index} className="flex gap-4">
+                  <div className="relative h-20 w-16 shrink-0 overflow-hidden bg-black">
+                    {item.product.images?.[0] && (
+                      <Image src={item.product.images[0]} alt={item.product.name} fill sizes="64px" className="object-cover" />
+                    )}
+                  </div>
+                  <div className="flex-1 text-sm">
+                    <p className="line-clamp-2 font-medium text-black">{item.product.name}</p>
+                    <p className="text-neutral-500">Qty: {item.quantity}</p>
+                    <p className="font-bold text-black">{formatPrice(item.product.price * item.quantity)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2 border-t border-neutral-300 pt-4 text-sm text-neutral-600">
+              <div className="flex justify-between"><span>Subtotal</span><span>{formatPrice(cartTotal)}</span></div>
+              <div className="flex justify-between"><span>Shipping</span><span className="font-medium text-black">Free</span></div>
+              <div className="flex justify-between pt-2 text-lg font-bold text-black"><span>Total</span><span>{formatPrice(cartTotal)}</span></div>
+            </div>
+            <p className="mt-5 flex items-center justify-center gap-2 text-xs text-neutral-500">
+              <ShieldCheck className="h-4 w-4" /> Safe & secure shopping
+            </p>
+          </div>
+        </aside>
+      </div>
+      {popup}
     </div>
   );
 }

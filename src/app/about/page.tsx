@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Award, HeartHandshake, ShieldCheck, Gem, Sparkles, TrendingUp, Star } from "lucide-react";
+import { Star } from "lucide-react";
+import { PageHero } from "@/components/layout/PageShell";
 
 interface Review {
   _id: string;
@@ -15,6 +16,17 @@ interface Review {
   productSlug?: string;
 }
 
+const values = [
+  ["Uncompromised Quality", "We handpick every piece to ensure the fabric, stitching, and embroidery meet our premium standards."],
+  ["Customer First Approach", "Your satisfaction is our priority. Our support team is always available on WhatsApp to assist you."],
+  ["Secure & Reliable", "With Cash on Delivery nationwide, you shop with complete peace of mind. Pay only when you receive."],
+];
+
+const goals = [
+  ["Our Mission", "To empower women across Pakistan by providing them with access to premium, stylish, and comfortable clothing without the hassle of visiting physical stores. We aim to make high-end fashion affordable and accessible to everyone through our seamless online platform."],
+  ["Our Vision", "To become Pakistan’s most trusted and beloved online boutique for ladies fashion. We envision a future where every wardrobe features an AH Collection piece, known for its unmatched quality, elegant designs, and exceptional customer service."],
+];
+
 export default function AboutPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isReviewsLoading, setIsReviewsLoading] = useState(true);
@@ -24,171 +36,87 @@ export default function AboutPage() {
       try {
         const res = await fetch("/api/reviews?limit=5");
         const data = await res.json();
-        if (data.success) {
-          setReviews(data.data || []);
-        }
+        if (data.success) setReviews(data.data || []);
       } catch (error) {
         console.error("Failed to fetch reviews", error);
       } finally {
         setIsReviewsLoading(false);
       }
     };
-
     fetchReviews();
   }, []);
 
   return (
-    <div className="bg-cream min-h-screen">
-      
-      {/* HERO SECTION */}
-      <div className="relative py-24 md:py-28 px-4 text-center overflow-hidden">
-        <div 
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=1600&auto=format&fit=crop')" }}
-        />
-        <div className="absolute inset-0 bg-maroon/85" />
-        
-        <div className="relative z-10 mx-auto max-w-4xl">
-          <h1 className="text-4xl md:text-5xl font-serif text-gold mb-4 drop-shadow-md">About AH Collection</h1>
-          <p className="text-cream/90 text-sm md:text-base leading-relaxed max-w-2xl mx-auto">
-            Discover the story behind AH Collection. We are dedicated to bringing you the finest premium fabrics and elegant designs, straight from the heart of Faisalabad.
-          </p>
+    <div className="min-h-screen bg-white">
+      <PageHero title="About AH Collection" text="Discover the story behind AH Collection. We are dedicated to bringing you the finest premium fabrics and elegant designs, straight from the heart of Faisalabad." />
+
+      <section className="container-page grid items-center gap-10 py-16 md:grid-cols-2">
+        <div className="relative h-[400px] md:h-[560px]">
+          <Image src="https://images.unsplash.com/photo-1605763240000-7e93b172d754?q=80&w=800&auto=format&fit=crop" alt="AH Collection Premium Fabrics" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-top" />
         </div>
-      </div>
-
-      {/* 2. OUR STORY SECTION */}
-      <div className="mx-auto w-[95%] max-w-[1200px] py-16 md:py-24">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-          <div className="relative h-[400px] md:h-[500px] w-full rounded-xl overflow-hidden shadow-lg border border-cream-dark">
-            <Image src="https://images.unsplash.com/photo-1605763240000-7e93b172d754?q=80&w=800&auto=format&fit=crop" alt="AH Collection Premium Fabrics" fill className="object-cover object-top" />
-          </div>
-          <div className="space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-maroon/10 text-maroon text-sm font-semibold">
-              <Award className="h-4 w-4" /> Our Journey
-            </div>
-            <h2 className="text-3xl md:text-4xl font-serif text-maroon leading-tight">Elevating Your Everyday Style</h2>
-            <p className="text-ink/70 leading-relaxed text-sm md:text-base">Welcome to <strong>AH Collection</strong>, your ultimate destination for premium ladies wear in Pakistan. Based in the heart of Faisalabad, we began our journey with a simple vision: to provide high-quality, elegant, and comfortable clothing that makes every woman feel confident.</p>
-            <p className="text-ink/70 leading-relaxed text-sm md:text-base">Whether you are looking for breathable unstitched lawn for summer, warm khaddar for winter, or intricately embroidered chiffon suits for a wedding, we source only the best fabrics from top brands to ensure you get the best value for your money.</p>
-            <ul className="space-y-3 pt-2">
-              <li className="flex items-center gap-3 text-sm font-medium text-ink/80"><CheckCircle2 className="h-5 w-5 text-gold" /> Authentic & Top-Quality Fabrics</li>
-              <li className="flex items-center gap-3 text-sm font-medium text-ink/80"><CheckCircle2 className="h-5 w-5 text-gold" /> Unique & Elegant Designs</li>
-              <li className="flex items-center gap-3 text-sm font-medium text-ink/80"><CheckCircle2 className="h-5 w-5 text-gold" /> Nationwide Cash on Delivery</li>
-            </ul>
-          </div>
+        <div className="space-y-5 leading-relaxed text-neutral-600">
+          <h2 className="font-serif text-3xl font-extrabold text-black md:text-4xl">Elevating Your Everyday Style</h2>
+          <p>Welcome to <strong>AH Collection</strong>, your ultimate destination for premium ladies wear in Pakistan. Based in the heart of Faisalabad, we began our journey with a simple vision: to provide high-quality, elegant, and comfortable clothing that makes every woman feel confident.</p>
+          <p>Whether you are looking for breathable unstitched lawn for summer, warm khaddar for winter, or intricately embroidered chiffon suits for a wedding, we source only the best fabrics from top brands to ensure you get the best value for your money.</p>
+          <ul className="list-disc space-y-2 pl-5 font-medium text-black">
+            <li>Authentic & Top-Quality Fabrics</li>
+            <li>Unique & Elegant Designs</li>
+            <li>Nationwide Cash on Delivery</li>
+          </ul>
         </div>
-      </div>
+      </section>
 
-      {/* 3. MISSION & VISION SECTION */}
-      <div className="bg-white py-16 border-y border-cream-dark">
-        <div className="mx-auto w-[95%] max-w-[1200px]">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="bg-cream/50 p-8 rounded-xl border border-cream-dark">
-              <div className="w-12 h-12 bg-maroon text-gold rounded-full flex items-center justify-center mb-4"><TrendingUp className="h-6 w-6" /></div>
-              <h3 className="text-2xl font-serif text-maroon mb-3">Our Mission</h3>
-              <p className="text-ink/70 leading-relaxed text-sm">To empower women across Pakistan by providing them with access to premium, stylish, and comfortable clothing without the hassle of visiting physical stores. We aim to make high-end fashion affordable and accessible to everyone through our seamless online platform.</p>
+      <section className="bg-neutral-100 py-16">
+        <div className="container-page grid gap-10 md:grid-cols-2">
+          {goals.map(([title, text]) => (
+            <div key={title}>
+              <h2 className="mb-3 font-serif text-2xl font-extrabold">{title}</h2>
+              <p className="leading-relaxed text-neutral-600">{text}</p>
             </div>
-            <div className="bg-cream/50 p-8 rounded-xl border border-cream-dark">
-              <div className="w-12 h-12 bg-maroon text-gold rounded-full flex items-center justify-center mb-4"><Sparkles className="h-6 w-6" /></div>
-              <h3 className="text-2xl font-serif text-maroon mb-3">Our Vision</h3>
-              <p className="text-ink/70 leading-relaxed text-sm">To become Pakistan's most trusted and beloved online boutique for ladies fashion. We envision a future where every wardrobe features an AH Collection piece, known for its unmatched quality, elegant designs, and exceptional customer service.</p>
-            </div>
-          </div>
+          ))}
         </div>
-      </div>
+      </section>
 
-      {/* 4. WHY CHOOSE US (VALUES) SECTION */}
-      <div className="mx-auto w-[95%] max-w-[1200px] py-16 md:py-24">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-serif text-maroon mb-4">Why Choose AH Collection?</h2>
-          <p className="text-ink/70 text-sm md:text-base max-w-2xl mx-auto">We strive to provide an exceptional shopping experience from the moment you browse our website to the moment your parcel arrives.</p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-          <div className="p-8 rounded-lg bg-white border border-cream-dark shadow-sm hover:shadow-md transition-shadow">
-            <div className="mx-auto w-14 h-14 bg-maroon/5 rounded-full flex items-center justify-center text-maroon mb-4"><Gem className="h-7 w-7" /></div>
-            <h3 className="font-serif text-xl text-maroon mb-2">Uncompromised Quality</h3>
-            <p className="text-sm text-ink/70 leading-relaxed">We handpick every piece to ensure the fabric, stitching, and embroidery meet our premium standards.</p>
-          </div>
-          <div className="p-8 rounded-lg bg-white border border-cream-dark shadow-sm hover:shadow-md transition-shadow">
-            <div className="mx-auto w-14 h-14 bg-maroon/5 rounded-full flex items-center justify-center text-maroon mb-4"><HeartHandshake className="h-7 w-7" /></div>
-            <h3 className="font-serif text-xl text-maroon mb-2">Customer First Approach</h3>
-            <p className="text-sm text-ink/70 leading-relaxed">Your satisfaction is our priority. Our support team is always available on WhatsApp to assist you.</p>
-          </div>
-          <div className="p-8 rounded-lg bg-white border border-cream-dark shadow-sm hover:shadow-md transition-shadow">
-            <div className="mx-auto w-14 h-14 bg-maroon/5 rounded-full flex items-center justify-center text-maroon mb-4"><ShieldCheck className="h-7 w-7" /></div>
-            <h3 className="font-serif text-xl text-maroon mb-2">Secure & Reliable</h3>
-            <p className="text-sm text-ink/70 leading-relaxed">With Cash on Delivery nationwide, you shop with complete peace of mind. Pay only when you receive.</p>
-          </div>
-        </div>
-      </div>
-
-      {/* 5. TESTIMONIALS SECTION (Real Reviews) */}
-      <div className="bg-white py-16 border-y border-cream-dark">
-        <div className="mx-auto w-[95%] max-w-[1200px]">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-serif text-maroon mb-4">What Our Customers Say</h2>
-            <p className="text-ink/70 text-sm md:text-base max-w-2xl mx-auto">Don't just take our word for it. Here is what our lovely customers have to say about their experience with AH Collection.</p>
-          </div>
-
-          {isReviewsLoading ? (
-            <div className="text-center py-10">
-              <p className="text-ink/60">Loading reviews...</p>
+      <section className="container-page py-16">
+        <h2 className="mb-8 font-serif text-3xl font-extrabold">Why Choose AH Collection?</h2>
+        <div className="grid gap-8 md:grid-cols-3">
+          {values.map(([title, text]) => (
+            <div key={title} className="border-t-2 border-black pt-4">
+              <h3 className="mb-2 font-serif text-xl font-bold">{title}</h3>
+              <p className="text-sm leading-relaxed text-neutral-600">{text}</p>
             </div>
-          ) : reviews.length === 0 ? (
-            <div className="text-center py-10">
-              <p className="text-ink/60">Be the first to review a product!</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {reviews.map((review) => (
-                <div key={review._id} className="bg-cream/50 p-8 rounded-xl border border-cream-dark relative flex flex-col">
-                  <div className="flex text-gold mb-4">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
-                        key={star}
-                        className={`h-5 w-5 ${
-                          star <= review.rating ? "fill-current" : "text-gold/30"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <p className="text-ink/80 italic text-sm leading-relaxed mb-6 flex-1">"{review.comment}"</p>
-                  
-                  {review.productName && (
-                    <div className="mb-4">
-                      {review.productSlug ? (
-                        <Link
-                          href={`/products/${review.productSlug}`}
-                          className="text-xs text-maroon font-medium hover:underline"
-                        >
-                          {review.productName}
-                        </Link>
-                      ) : (
-                        <span className="text-xs text-maroon font-medium">{review.productName}</span>
-                      )}
-                    </div>
-                  )}
+          ))}
+        </div>
+      </section>
 
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center font-bold text-maroon shadow-sm">
-                      {review.customerName?.charAt(0).toUpperCase() || "?"}
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-maroon text-sm">{review.customerName}</h4>
-                      <p className="text-xs text-ink/50">
-                        {new Date(review.createdAt).toLocaleDateString("en-PK", {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </p>
-                    </div>
-                  </div>
+      <section className="container-page border-t border-neutral-200 py-16">
+        <h2 className="mb-8 font-serif text-3xl font-extrabold">What Our Customers Say</h2>
+        {isReviewsLoading ? (
+          <div className="grid gap-6 md:grid-cols-3" aria-label="Loading reviews">
+            {[1, 2, 3].map((i) => <div key={i} className="h-48 animate-pulse bg-neutral-100" />)}
+          </div>
+        ) : reviews.length === 0 ? (
+          <p className="text-neutral-500">Be the first to review a product!</p>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-3">
+            {reviews.map((review) => (
+              <div key={review._id} className="flex flex-col border border-neutral-200 p-6">
+                <div className="mb-4 flex" aria-label={`${review.rating} out of 5 stars`}>
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star key={s} className={`h-4 w-4 ${s <= review.rating ? "fill-black text-black" : "text-neutral-300"}`} />
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+                <p className="mb-4 flex-1 text-sm leading-relaxed">“{review.comment}”</p>
+                {review.productName && (review.productSlug
+                  ? <Link href={`/products/${review.productSlug}`} className="mb-4 text-xs underline">{review.productName}</Link>
+                  : <span className="mb-4 text-xs">{review.productName}</span>)}
+                <p className="text-sm font-bold">{review.customerName}</p>
+                <p className="text-xs text-neutral-500">{new Date(review.createdAt).toLocaleDateString("en-PK", { year: "numeric", month: "short", day: "numeric" })}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -21,7 +21,7 @@ export function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <div className={aside ? "lg:grid lg:min-h-[80vh] lg:grid-cols-2" : ""}>
+    <div className={aside ? "lg:grid lg:min-h-screen lg:grid-cols-2" : ""}>
       {aside && (
         <div className="relative hidden bg-black text-white lg:flex lg:items-end">
           <div

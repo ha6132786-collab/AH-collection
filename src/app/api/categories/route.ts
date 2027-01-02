@@ -4,10 +4,13 @@ import Category from "@/models/Category";
 import { successResponse, errorResponse } from "@/lib/apiResponse";
 import { protectAdmin } from "@/lib/auth";
 
-export async function GET() {
+// GET: Public ko sirf Active, admin ko saari categories
+export async function GET(req: NextRequest) {
   try {
     await connectToDatabase();
-    const categories = await Category.find({}).sort({ createdAt: -1 });
+    const auth = await protectAdmin(req);
+    const filter = auth.error ? { isActive: { $ne: false } } : {};
+    const categories = await Category.find(filter).sort({ createdAt: -1 });
     return successResponse(categories, "Categories fetched successfully");
   } catch (error: any) {
     return errorResponse("Failed to fetch categories", 500, error.message);
@@ -16,14 +19,11 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. Check Auth
     const auth = await protectAdmin(req);
     if (auth.error) return auth.error;
 
-    // 2. Create Category
     await connectToDatabase();
-    const body = await req.json();
-    const { name, description, image } = body;
+    const { name, description, image, isActive } = await req.json();
 
     if (!name) {
       return errorResponse("Category name is required", 400);
@@ -41,11 +41,12 @@ export async function POST(req: NextRequest) {
       slug,
       description,
       image,
+      isActive: typeof isActive === "boolean" ? isActive : true,
     });
 
     return successResponse(newCategory, "Category created successfully", 201);
   } catch (error: any) {
-    console.error("CATEGORY POST ERROR:", error); // Ye error terminal mein print karega
+    console.error("CATEGORY POST ERROR:", error);
     return errorResponse("Failed to create category", 500, error.message);
   }
 }

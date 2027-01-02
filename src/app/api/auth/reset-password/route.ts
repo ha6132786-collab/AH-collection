@@ -8,29 +8,21 @@ export async function POST(req: Request) {
     await connectToDatabase();
     const { token, newPassword } = await req.json();
 
-    if (!token || !newPassword) {
-      return errorResponse("Token and new password are required", 400);
+    if (typeof token !== "string" || typeof newPassword !== "string" || !token || newPassword.length < 6) {
+      return errorResponse("A valid token and a password of at least 6 characters are required", 400);
     }
 
-    const user = await User.findOne({
-      resetPasswordToken: token,
-      resetPasswordExpires: { $gt: Date.now() },
-    });
+    const user = await User.findOne({ resetPasswordToken: token, resetPasswordExpires: { $gt: Date.now() } });
+    if (!user) return errorResponse("Password reset token is invalid or has expired", 400);
 
-    if (!user) {
-      return errorResponse("Password reset token is invalid or has expired", 400);
-    }
-
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(newPassword, salt);
-
-    user.password = hashedPassword;
+    user.password = await bcrypt.hash(newPassword, 10);
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
     await user.save();
 
     return successResponse(null, "Password has been reset successfully");
-  } catch (error: any) {
-    return errorResponse("Failed to reset password", 500, error.message);
+  } catch (error) {
+    console.error("RESET_PASSWORD_ERROR:", error);
+    return errorResponse("Failed to reset password", 500);
   }
 }
